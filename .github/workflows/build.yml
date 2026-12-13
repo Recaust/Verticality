@@ -25,7 +25,7 @@ jobs:
       - name: Build
         env:
           VINTAGE_STORY: ${{ github.workspace }}/vs
-        run: dotnet build -c Release
+        run: dotnet run --project ./CakeBuild/CakeBuild.csproj -- --configuration=Release
 
       - name: Upload Mod
         uses: actions/upload-artifact@v4
