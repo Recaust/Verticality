@@ -15,7 +15,9 @@ jobs:
       - name: Download Vintage Story 1.23.0-pre.3
         run: |
           mkdir -p vs
-          curl -fL "https://cdn.vintagestory.at/gamefiles/unstable/vs_server_linux-x64_1.23.0-pre.3.tar.gz" -o vs.tar.gz
+          URL=$(curl -fsSL "https://api.vintagestory.at/unstable.json" | jq -r '.["1.23.0-pre.3"].linuxserver.urls.cdn')
+          echo "Downloading: $URL"
+          curl -fL "$URL" -o vs.tar.gz
           tar -xzf vs.tar.gz -C vs
           ls -la vs/VintagestoryAPI.dll
 
