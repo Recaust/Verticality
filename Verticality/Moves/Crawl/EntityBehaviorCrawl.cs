@@ -81,7 +81,7 @@ namespace Verticality.Moves.Crawl
         private static bool CanStandUpPrefix(EntityPlayer __instance, ref bool __result)
         {
             var crawl = __instance.GetBehavior<EntityBehaviorCrawl>();
-            if (crawl != null && crawl.IsCrawling)
+            if (crawl != null && (crawl.IsCrawling || crawl.IsClientCrawling || (__instance.CollisionBox.Y2 - __instance.CollisionBox.Y1) < 1.1f))
             {
                 __result = !crawl.WouldCollideIfStanding();
                 return false;
