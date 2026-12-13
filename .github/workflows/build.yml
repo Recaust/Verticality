@@ -11,21 +11,16 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-
+          
       - name: Download Vintage Story 1.23.0-pre.3
         run: |
           mkdir -p vs
-          curl -fsSL "https://api.vintagestory.at/unstable.json" -o unstable.json
-          URL=$(jq -r '(.["1.23.0-pre.3"] // (to_entries[] | select(.key | startswith("1.23.")) | .value)) | .linuxserver.urls | (.cdn // .local)' unstable.json | head -n 1)
-          if [ -z "$URL" ] || [ "$URL" = "null" ]; then
-            echo "Available versions:"
-            jq -r 'keys | reverse | .[:10][]' unstable.json
-            exit 1
-          fi
+          URL=$(curl -fsSL "https://info.vintagestory.at/v1dot23" | grep -oE 'https://[^"]+server[^"]+1\.23\.0-pre\.3\.tar\.gz' | head -n 1)
           echo "Downloading: $URL"
           curl -fL "$URL" -o vs.tar.gz
           tar -xzf vs.tar.gz -C vs
           ls -la vs/VintagestoryAPI.dll
+
 
       - name: Build
         env:
