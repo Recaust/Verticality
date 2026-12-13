@@ -1,4 +1,4 @@
-﻿using Vintagestory.API.Client;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
@@ -14,6 +14,8 @@ namespace Verticality.Moves.Crawl
         ICoreServerAPI sapi;
 
         EntityProperties baseProperties;
+        float baseEyeHeight;
+        float baseCollisionHeight;
 
         bool DidKeyPress;
         private bool sneakPressed;
@@ -48,6 +50,8 @@ namespace Verticality.Moves.Crawl
             base.Initialize(properties, attributes);
 
             baseProperties = entity.World.GetEntityType(GlobalConstants.EntityPlayerTypeCode);
+            baseEyeHeight = (float)baseProperties.EyeHeight;
+            baseCollisionHeight = baseProperties.CollisionBoxSize.Y;
 
             if (entity.Api.Side == EnumAppSide.Client)
             {
@@ -116,8 +120,10 @@ namespace Verticality.Moves.Crawl
             {
                 if (IsCrawling)
                 {
-                    entity.Properties.EyeHeight = baseProperties.EyeHeight - 1;
-                    entity.Properties.CollisionBoxSize.Y = baseProperties.CollisionBoxSize.Y - 1;
+                    entity.Properties.EyeHeight = System.Math.Max(0.2, baseEyeHeight - 1f);
+                    float crawlHeight = System.MathF.Max(0.2f, baseCollisionHeight - 1f);
+                    entity.Properties.CollisionBoxSize.Y = crawlHeight;
+                    entity.SetCollisionBox(entity.Properties.CollisionBoxSize.X, crawlHeight);
 
                     if (IsLocalPlayer()) GlobalConstants.BaseJumpForce = 0f; // this shouldn't be necessary, but the stat change doesn't fukken work for some reason >:[
 
@@ -125,8 +131,9 @@ namespace Verticality.Moves.Crawl
                 }
                 else
                 {
-                    entity.Properties.EyeHeight = baseProperties.EyeHeight;
-                    entity.Properties.CollisionBoxSize.Y = baseProperties.CollisionBoxSize.Y;
+                    entity.Properties.EyeHeight = baseEyeHeight;
+                    entity.Properties.CollisionBoxSize.Y = baseCollisionHeight;
+                    entity.SetCollisionBox(entity.Properties.CollisionBoxSize.X, baseCollisionHeight);
 
                     if (IsLocalPlayer()) GlobalConstants.BaseJumpForce = 8.2f;
 
