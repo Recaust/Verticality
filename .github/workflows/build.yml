@@ -15,8 +15,9 @@ jobs:
       - name: Download Vintage Story 1.23.0-pre.3
         run: |
           mkdir -p vs
-          curl -L "https://cdn.vintagestory.at/gamefiles/unstable/vs_client_linux-x64_1.23.0-pre.3.tar.gz" -o vs.tar.gz
-          tar -xzf vs.tar.gz -C vs --strip-components=1
+          curl -fL "https://cdn.vintagestory.at/gamefiles/unstable/vs_server_linux-x64_1.23.0-pre.3.tar.gz" -o vs.tar.gz
+          tar -xzf vs.tar.gz -C vs
+          ls -la vs/VintagestoryAPI.dll
 
       - name: Build
         env:
