@@ -15,7 +15,10 @@ jobs:
       - name: Download Vintage Story 1.23.0-pre.3
         run: |
           mkdir -p vs
-          URL=$(curl -fsSL "https://api.vintagestory.at/unstable.json" | jq -r '.["1.23.0-pre.3"].linuxserver.urls.cdn')
+          URL=$(curl -fsSL "https://api.vintagestory.at/pre.json" | jq -r '.["1.23.0-pre.3"].linuxserver.urls | (.cdn // .local)')
+          if [ -z "$URL" ] || [ "$URL" = "null" ]; then
+            URL=$(curl -fsSL "https://api.vintagestory.at/unstable.json" | jq -r '.["1.23.0-pre.3"].linuxserver.urls | (.cdn // .local)')
+          fi
           echo "Downloading: $URL"
           curl -fL "$URL" -o vs.tar.gz
           tar -xzf vs.tar.gz -C vs
