@@ -1,3 +1,4 @@
+using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -10,6 +11,8 @@ namespace Verticality.Moves.Crawl
 {
     public class EntityBehaviorCrawl : EntityBehavior
     {
+        private static bool harmonyPatched;
+
         ICoreClientAPI capi;
         ICoreServerAPI sapi;
 
@@ -49,6 +52,18 @@ namespace Verticality.Moves.Crawl
         {
             base.Initialize(properties, attributes);
 
+            if (!harmonyPatched)
+            {
+                harmonyPatched = true;
+                var harmony = new Harmony("verticality.crawl.canstandup");
+                var target = AccessTools.Method(typeof(EntityPlayer), "canStandUp");
+                var prefix = AccessTools.Method(typeof(EntityBehaviorCrawl), nameof(CanStandUpPrefix));
+                if (target != null && prefix != null)
+                {
+                    harmony.Patch(target, prefix: new HarmonyMethod(prefix));
+                }
+            }
+
             baseProperties = entity.World.GetEntityType(GlobalConstants.EntityPlayerTypeCode);
             baseEyeHeight = (float)baseProperties.EyeHeight;
             baseCollisionHeight = baseProperties.CollisionBoxSize.Y;
@@ -63,9 +78,19 @@ namespace Verticality.Moves.Crawl
             }
         }
 
+        private static bool CanStandUpPrefix(EntityPlayer __instance, ref bool __result)
+        {
+            var crawl = __instance.GetBehavior<EntityBehaviorCrawl>();
+            if (crawl != null && crawl.IsCrawling)
+            {
+                __result = !crawl.WouldCollideIfStanding();
+                return false;
+            }
+            return true;
+        }
+
         public override void OnGameTick(float dt)
         {
-
             if (IsLocalPlayer())
             {
                 if (VerticalityModSystem.ClientConfig.holdCrawl)
@@ -93,12 +118,10 @@ namespace Verticality.Moves.Crawl
                         {
                             if (IsCrawling)
                             {
-                                //capi.ShowChatMessage("trying to stand");
                                 TryStand();
                             }
                             else
                             {
-                                //capi.ShowChatMessage("trying to crawl");
                                 TryCrawl();
                             }
                             DidKeyPress = true;
@@ -111,11 +134,6 @@ namespace Verticality.Moves.Crawl
                 }
             }
 
-
-            //if (!IsCrawling)
-            //  if (StandCollisionCheck())
-            //    TryCrawl();
-
             if (IsCrawling != IsClientCrawling)
             {
                 if (IsCrawling)
@@ -125,7 +143,7 @@ namespace Verticality.Moves.Crawl
                     entity.Properties.CollisionBoxSize.Y = crawlHeight;
                     entity.SetCollisionBox(entity.Properties.CollisionBoxSize.X, crawlHeight);
 
-                    if (IsLocalPlayer()) GlobalConstants.BaseJumpForce = 0f; // this shouldn't be necessary, but the stat change doesn't fukken work for some reason >:[
+                    if (IsLocalPlayer()) GlobalConstants.BaseJumpForce = 0f;
 
                     IsClientCrawling = true;
                 }
@@ -147,7 +165,6 @@ namespace Verticality.Moves.Crawl
                 }
             }
 
-
             if (IsCrawling)
             {
                 entity.Stats.Set("walkspeed", "crawlSpeed", VerticalityModSystem.Config.modConfig.crawlSpeedReduction, true);
@@ -165,7 +182,6 @@ namespace Verticality.Moves.Crawl
                 }
             }
         }
-
 
         private bool IsLocalPlayer()
         {
@@ -233,7 +249,6 @@ namespace Verticality.Moves.Crawl
             if (!IsCrawling)
             {
                 IsCrawling = true;
-
                 return true;
             }
 
@@ -247,7 +262,6 @@ namespace Verticality.Moves.Crawl
                 if (WouldCollideIfStanding()) return false;
 
                 IsCrawling = false;
-
                 return true;
             }
             return false;
@@ -256,7 +270,8 @@ namespace Verticality.Moves.Crawl
         public bool WouldCollideIfStanding()
         {
             Cuboidf collBox = baseProperties.SpawnCollisionBox.Clone();
-            collBox.Y2 -= 0.4f; // adjust to sneak height
+            collBox.Y2 -= 0.4f;
+            if (collBox.Y2 <= collBox.Y1) collBox.Y2 = collBox.Y1 + 0.5f;
 
             return entity.World.CollisionTester.IsColliding(entity.World.BlockAccessor, collBox, entity.Pos.XYZ, false);
         }
