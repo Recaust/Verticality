@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -35,8 +35,7 @@ namespace Verticality.Moves.Climb
         public override void DoApply(float dt, Entity entity, EntityPos pos, EntityControls controls)
         {
             bool grabYLowered = false;
-            Vec3d walkVectorRelativeToGrabFace = controls.WalkVector.RotatedCopy(grab.grabPos.Face.HorizontalAngleIndex * -GameMath.PIHALF);
-            
+
             controls.IsClimbing = true;
 
             double relHeightEyes = grab.grabPos.FullPosition.Y - (pos.Y + entity.LocalEyePos.Y);
@@ -71,7 +70,8 @@ namespace Verticality.Moves.Climb
                     if (diffH > grabDistance) pos.Motion.Set(diffVec.Normalize().Scale(diffH - grabDistance).ToVec3f());
                 }
             }
-            pos.Motion.Y = -walkVectorRelativeToGrabFace.X * climbSpeed;
+            double climbInput = -(controls.WalkVector.X * grab.grabPos.Face.Normald.X + controls.WalkVector.Z * grab.grabPos.Face.Normald.Z);
+            pos.Motion.Y = climbInput * climbSpeed;
         }
 
         public override void Initialize(JsonObject config, Entity entity)
